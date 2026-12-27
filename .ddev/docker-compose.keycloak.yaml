@@ -32,7 +32,7 @@ services:
     x-ddev:
       describe-info: |
         Admin Login: admin:admin
-        User Login: jitsi@admin.de:jitsiadmin
+        User Login: jitsi@admin.de:jitsiadmin, manager@example.org:jitsiadmin
   keycloak-database:
     container_name: ddev-${DDEV_SITENAME}-keycloak-database
     image: mariadb:10.11

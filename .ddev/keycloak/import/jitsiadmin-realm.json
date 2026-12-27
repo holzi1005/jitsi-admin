@@ -3,7 +3,7 @@
   "realm" : "jitsiadmin",
   "notBefore" : 0,
   "defaultSignatureAlgorithm" : "RS256",
-  "revokeRefreshToken" : false,
+  "revokeRefreshToken" : true,
   "refreshTokenMaxReuse" : 0,
   "accessTokenLifespan" : 300,
   "accessTokenLifespanForImplicitFlow" : 900,
@@ -659,6 +659,62 @@
     } ],
     "defaultClientScopes" : [ "acr", "basic" ],
     "optionalClientScopes" : [ ]
+  }, {
+    "id" : "365ed019-40ce-5bc2-b5e1-0b8fab520bd6",
+    "clientId" : "meetling-api",
+    "name" : "Meetling API",
+    "description" : "Audience of the access tokens for the API v2, cannot be used for a login",
+    "surrogateAuthRequired" : false,
+    "enabled" : true,
+    "alwaysDisplayInConsole" : false,
+    "clientAuthenticatorType" : "client-secret",
+    "redirectUris" : [ ],
+    "webOrigins" : [ ],
+    "notBefore" : 0,
+    "bearerOnly" : true,
+    "consentRequired" : false,
+    "standardFlowEnabled" : false,
+    "implicitFlowEnabled" : false,
+    "directAccessGrantsEnabled" : false,
+    "serviceAccountsEnabled" : false,
+    "publicClient" : false,
+    "frontchannelLogout" : false,
+    "protocol" : "openid-connect",
+    "attributes" : { },
+    "authenticationFlowBindingOverrides" : { },
+    "fullScopeAllowed" : false,
+    "nodeReRegistrationTimeout" : 0,
+    "defaultClientScopes" : [ ],
+    "optionalClientScopes" : [ ]
+  }, {
+    "id" : "fd264a2f-778d-555d-b359-783f654f690d",
+    "clientId" : "meetling-api-test",
+    "name" : "Meetling API Testclient",
+    "description" : "Public client for trying out the API v2 with PKCE",
+    "surrogateAuthRequired" : false,
+    "enabled" : true,
+    "alwaysDisplayInConsole" : false,
+    "clientAuthenticatorType" : "client-secret",
+    "redirectUris" : [ "http://127.0.0.1/callback" ],
+    "webOrigins" : [ ],
+    "notBefore" : 0,
+    "bearerOnly" : false,
+    "consentRequired" : true,
+    "standardFlowEnabled" : true,
+    "implicitFlowEnabled" : false,
+    "directAccessGrantsEnabled" : false,
+    "serviceAccountsEnabled" : false,
+    "publicClient" : true,
+    "frontchannelLogout" : false,
+    "protocol" : "openid-connect",
+    "attributes" : {
+      "pkce.code.challenge.method" : "S256"
+    },
+    "authenticationFlowBindingOverrides" : { },
+    "fullScopeAllowed" : false,
+    "nodeReRegistrationTimeout" : 0,
+    "defaultClientScopes" : [ "basic" ],
+    "optionalClientScopes" : [ "meetling:servers:read", "meetling:conferences:read", "meetling:conferences:write", "meetling:participants:read", "meetling:participants:write", "offline_access" ]
   } ],
   "clientScopes" : [ {
     "id" : "d1e51b56-4cf7-4648-96a6-03c02b828ee1",
@@ -1156,6 +1212,121 @@
         "claim.name" : "website",
         "jsonType.label" : "String",
         "userinfo.token.claim" : "true"
+      }
+    } ]
+  }, {
+    "id" : "c77910d6-8879-5296-ab4e-83eec21fd266",
+    "name" : "meetling:servers:read",
+    "description" : "Eigene Server lesen",
+    "protocol" : "openid-connect",
+    "attributes" : {
+      "include.in.token.scope" : "true",
+      "consent.screen.text" : "Eigene Server lesen",
+      "display.on.consent.screen" : "true"
+    },
+    "protocolMappers" : [ {
+      "id" : "0b1f617c-0692-507c-b575-efae16c466af",
+      "name" : "audience meetling-api",
+      "protocol" : "openid-connect",
+      "protocolMapper" : "oidc-audience-mapper",
+      "consentRequired" : false,
+      "config" : {
+        "included.client.audience" : "meetling-api",
+        "id.token.claim" : "false",
+        "access.token.claim" : "true",
+        "introspection.token.claim" : "true"
+      }
+    } ]
+  }, {
+    "id" : "814b44dc-8e1d-5f67-9a2d-5363048c9481",
+    "name" : "meetling:conferences:read",
+    "description" : "Eigene Konferenzen lesen",
+    "protocol" : "openid-connect",
+    "attributes" : {
+      "include.in.token.scope" : "true",
+      "consent.screen.text" : "Eigene Konferenzen lesen",
+      "display.on.consent.screen" : "true"
+    },
+    "protocolMappers" : [ {
+      "id" : "b564054f-1360-5e36-b891-01f1bbea5259",
+      "name" : "audience meetling-api",
+      "protocol" : "openid-connect",
+      "protocolMapper" : "oidc-audience-mapper",
+      "consentRequired" : false,
+      "config" : {
+        "included.client.audience" : "meetling-api",
+        "id.token.claim" : "false",
+        "access.token.claim" : "true",
+        "introspection.token.claim" : "true"
+      }
+    } ]
+  }, {
+    "id" : "7a4840d6-e879-525b-8990-147e969c626f",
+    "name" : "meetling:conferences:write",
+    "description" : "Konferenzen in Ihrem Namen erstellen, ändern und löschen",
+    "protocol" : "openid-connect",
+    "attributes" : {
+      "include.in.token.scope" : "true",
+      "consent.screen.text" : "Konferenzen in Ihrem Namen erstellen, ändern und löschen",
+      "display.on.consent.screen" : "true"
+    },
+    "protocolMappers" : [ {
+      "id" : "bcd9bce9-e9b4-526a-b42a-1867d7b69b02",
+      "name" : "audience meetling-api",
+      "protocol" : "openid-connect",
+      "protocolMapper" : "oidc-audience-mapper",
+      "consentRequired" : false,
+      "config" : {
+        "included.client.audience" : "meetling-api",
+        "id.token.claim" : "false",
+        "access.token.claim" : "true",
+        "introspection.token.claim" : "true"
+      }
+    } ]
+  }, {
+    "id" : "da82cabe-9c76-5e90-8bf1-f91c066df92c",
+    "name" : "meetling:participants:read",
+    "description" : "Teilnehmer Ihrer Konferenzen lesen",
+    "protocol" : "openid-connect",
+    "attributes" : {
+      "include.in.token.scope" : "true",
+      "consent.screen.text" : "Teilnehmer Ihrer Konferenzen lesen",
+      "display.on.consent.screen" : "true"
+    },
+    "protocolMappers" : [ {
+      "id" : "a25e276e-c7b3-55a4-b06d-99bf01113c54",
+      "name" : "audience meetling-api",
+      "protocol" : "openid-connect",
+      "protocolMapper" : "oidc-audience-mapper",
+      "consentRequired" : false,
+      "config" : {
+        "included.client.audience" : "meetling-api",
+        "id.token.claim" : "false",
+        "access.token.claim" : "true",
+        "introspection.token.claim" : "true"
+      }
+    } ]
+  }, {
+    "id" : "af1685ad-6b31-58fc-9109-d37aeb7d5586",
+    "name" : "meetling:participants:write",
+    "description" : "Teilnehmer in Ihrem Namen einladen, entfernen und zu Moderatoren machen",
+    "protocol" : "openid-connect",
+    "attributes" : {
+      "include.in.token.scope" : "true",
+      "consent.screen.text" : "Teilnehmer in Ihrem Namen einladen, entfernen und zu Moderatoren machen",
+      "display.on.consent.screen" : "true"
+    },
+    "protocolMappers" : [ {
+      "id" : "a3402d68-a51a-5520-b1ec-da39e3fa492e",
+      "name" : "audience meetling-api",
+      "protocol" : "openid-connect",
+      "protocolMapper" : "oidc-audience-mapper",
+      "consentRequired" : false,
+      "config" : {
+        "included.client.audience" : "meetling-api",
+        "id.token.claim" : "false",
+        "access.token.claim" : "true",
+        "introspection.token.claim" : "true"
       }
     } ]
   } ],

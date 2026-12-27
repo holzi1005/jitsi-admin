@@ -23,5 +23,23 @@
     "realmRoles" : [ "default-roles-jitsiadmin" ],
     "notBefore" : 0,
     "groups" : [ "/all" ]
+  }, {
+    "id" : "e8498113-86d2-507d-8ef7-d2b60ad066b5",
+    "username" : "manager@example.org",
+    "firstName" : "Mona",
+    "lastName" : "Example",
+    "email" : "manager@example.org",
+    "emailVerified" : true,
+    "enabled" : true,
+    "totp" : false,
+    "credentials" : [ {
+      "type" : "password",
+      "value" : "jitsiadmin"
+    } ],
+    "disableableCredentialTypes" : [ ],
+    "requiredActions" : [ ],
+    "realmRoles" : [ "default-roles-jitsiadmin" ],
+    "notBefore" : 0,
+    "groups" : [ "/all" ]
   } ]
 }
