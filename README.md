@@ -99,6 +99,7 @@ Running public conferences without protection will result in abuse. That is not 
 <ul>
   <li><a href="https://github.com/H2-invent/jitsi-admin/wiki/Get-Started-English">Getting Started with Docker and Docker Compose</a></li>
   <li><a href="https://github.com/H2-invent/jitsi-admin/wiki/API-Endpoints">API Documentation (German)</a></li>
+  <li><a href="docs/api/v2/README.md">User-based API v2 (German)</a></li>
 </ul>
 
 <p>

@@ -89,6 +89,7 @@ Updates und Wartung muss durch die Zuständige und Verantwortliche Person durchg
 * [Anleitung im Wiki](https://github.com/H2-invent/jitsi-admin/wiki/Get-Started)
 * [Mindestanforderungen](https://github.com/H2-invent/jitsi-admin/wiki/Mindestanforderungen-an-den-Server)
 * [API Dokumentation](https://github.com/H2-invent/jitsi-admin/wiki/API-Endpoints)
+* [Nutzerbezogene API v2](api/v2/README.md)
 
 # Lizenz
 
