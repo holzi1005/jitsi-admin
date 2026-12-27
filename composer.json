@@ -29,6 +29,7 @@
     "laminas/laminas-escaper": "^2.6",
     "league/flysystem-aws-s3-v3": "^3.0",
     "liip/imagine-bundle": "^2.7",
+    "nelmio/api-doc-bundle": "^5.0",
     "nelmio/cors-bundle": "^2.3",
     "oneup/flysystem-bundle": "^4.3",
     "openai-php/symfony": "^0.16.0",
@@ -72,6 +73,7 @@
     "symfony/process": "^7.4",
     "symfony/property-access": "^7.4",
     "symfony/property-info": "^7.4",
+    "symfony/rate-limiter": "^7.4",
     "symfony/routing": "^7.4",
     "symfony/runtime": "^7.4",
     "symfony/security-bundle": "^7.4",
@@ -98,7 +100,8 @@
     "twig/intl-extra": "^3.2",
     "twig/markdown-extra": "^3.3",
     "twig/twig": "^3.0",
-    "vich/uploader-bundle": "^2.9"
+    "vich/uploader-bundle": "^2.9",
+    "web-token/jwt-library": "^4.0"
   },
     "require-dev": {
     "brianium/paratest": "^7.20",
@@ -106,6 +109,7 @@
     "dbrekelmans/bdi": "^1.0",
     "dg/bypass-finals": "^1.11",
     "doctrine/doctrine-fixtures-bundle": "^4.3",
+    "opis/json-schema": "^2.4",
     "phpstan/phpstan": "^2.3",
     "phpstan/phpstan-doctrine": "^2.0",
     "phpstan/phpstan-symfony": "^2.0",

@@ -5,11 +5,19 @@ monolog:
             action_level: error
             handler: nested
             excluded_http_codes: [404, 405]
+            channels: ["!api"]
             buffer_size: 50 # How many messages should be saved? Prevent memory leaks
         nested:
             type: stream
             path: "%kernel.logs_dir%/%kernel.environment%.log"
             level: debug
+        # One line per API v2 call, without tokens, e-mail addresses or contents
+        api:
+            type: rotating_file
+            path: "%kernel.logs_dir%/api.log"
+            level: info
+            max_files: 30
+            channels: ["api"]
         console:
             type: console
             process_psr_3_messages: false
@@ -20,4 +28,4 @@ monolog:
             type: service
             id: monolog.handler.loki_healthcheck_filter
             level: '%app.log.loki.log_level%'
-            channels: [ "app", "php", "request", "http_client", "console" ]
+            channels: [ "app", "php", "request", "http_client", "console", "api" ]

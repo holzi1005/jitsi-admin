@@ -1,0 +1,53 @@
+# Nutzerbezogene API v2 (docs/api/v2)
+parameters:
+    api_v2.enabled: '%env(bool:API_V2_ENABLED)%'
+    api_v2.audience: '%env(API_V2_OIDC_AUDIENCE)%'
+    api_v2.default_issuer: '%env(OAUTH_KEYCLOAK_SERVER)%/realms/%env(OAUTH_KEYCLOAK_REALM)%'
+    # Exactly the "iss" claim of the access tokens
+    api_v2.issuer: '%env(default:api_v2.default_issuer:API_V2_OIDC_ISSUER)%'
+    # Where the application itself reaches the realm, if that differs from the public issuer
+    api_v2.discovery_url: '%env(default:api_v2.issuer:API_V2_OIDC_DISCOVERY_URL)%'
+
+framework:
+    cache:
+        pools:
+            # OIDC keys. The lifetime follows the Cache-Control header of the provider, at most one hour without one.
+            cache.api_v2_oidc:
+                adapter: cache.app
+            # Database, so that every container counts against the same limit
+            cache.api_v2_rate_limiter:
+                adapter: cache.adapter.doctrine_dbal
+                provider: doctrine.dbal.default_connection
+    rate_limiter:
+        api_v2_read:
+            policy: sliding_window
+            limit: '%env(int:API_V2_LIMIT_READ_PER_MINUTE)%'
+            interval: '1 minute'
+            cache_pool: cache.api_v2_rate_limiter
+            lock_factory: app.api_v2.lock_factory
+        api_v2_write:
+            policy: sliding_window
+            limit: '%env(int:API_V2_LIMIT_WRITE_PER_MINUTE)%'
+            interval: '1 minute'
+            cache_pool: cache.api_v2_rate_limiter
+            lock_factory: app.api_v2.lock_factory
+        api_v2_invitation:
+            policy: sliding_window
+            limit: '%env(int:API_V2_LIMIT_INVITATIONS_PER_HOUR)%'
+            interval: '1 hour'
+            cache_pool: cache.api_v2_rate_limiter
+            lock_factory: app.api_v2.lock_factory
+
+monolog:
+    channels: ['api']
+
+services:
+    app.api_v2.lock_store:
+        class: Symfony\Component\Lock\Store\DoctrineDbalStore
+        arguments: ['@doctrine.dbal.default_connection']
+        # Doctrine then knows the table lock_keys and does not suggest to drop it
+        tags: ['lock.store']
+
+    app.api_v2.lock_factory:
+        class: Symfony\Component\Lock\LockFactory
+        arguments: ['@app.api_v2.lock_store']

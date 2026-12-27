@@ -1,0 +1,5 @@
+api_v2:
+    resource:
+        path: ../../src/Api/V2/Controller/
+        namespace: App\Api\V2\Controller
+    type: attribute

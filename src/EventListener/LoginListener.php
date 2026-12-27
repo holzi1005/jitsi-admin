@@ -20,6 +20,11 @@ class LoginListener
 
     public function __invoke(LoginSuccessEvent $event): void
     {
+        // An API call is no login in the web interface and must not touch the online status
+        if ($event->getFirewallName() === 'api_v2') {
+            return;
+        }
+
         $user = $event->getUser();
         if (!$user instanceof User) {
             return;

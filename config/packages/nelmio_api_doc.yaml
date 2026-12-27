@@ -1,0 +1,50 @@
+nelmio_api_doc:
+    documentation:
+        openapi: 3.1.0
+        info:
+            title: Meetling API
+            description: 'User based API. Every call acts for the user the access token was issued to.'
+            version: 2.0.0
+        components:
+            securitySchemes:
+                oauth2:
+                    type: http
+                    scheme: bearer
+                    bearerFormat: JWT
+                    description: 'Access token from Keycloak with the audience meetling-api, obtained with Authorization Code and PKCE.'
+            responses:
+                Unauthorized:
+                    description: 'Token missing or not valid.'
+                    content: &problem
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemView'
+                Forbidden:
+                    description: 'The scope is missing or the user may not do this.'
+                    content: *problem
+                NotFound:
+                    description: 'Does not exist or is not visible to the user.'
+                    content: *problem
+                Conflict:
+                    description: 'The state of the conference does not allow this.'
+                    content: *problem
+                PreconditionFailed:
+                    description: 'The conference was changed in the meantime.'
+                    content: *problem
+                ValidationFailed:
+                    description: 'The input is not valid, "errors" names the fields.'
+                    content: *problem
+                TooManyRequests:
+                    description: 'Limit reached, see the header Retry-After.'
+                    content: *problem
+                Problem:
+                    description: 'Every other error uses the same format.'
+                    content: *problem
+        security:
+            - oauth2: []
+    areas:
+        default:
+            path_patterns: ['^/api/v2']
+    models:
+        names:
+            - { alias: ProblemView, type: App\Api\V2\Dto\ProblemView, areas: [default] }

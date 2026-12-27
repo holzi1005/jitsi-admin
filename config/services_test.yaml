@@ -3,6 +3,9 @@ services:
         decorates: mercure.hub.default
         arguments: ['@.inner']
 
+    App\Tests\API\V2\TestIdentityProvider:
+        decorates: cache.api_v2_oidc
+
     app.test.clock:
         class: App\Tests\Clock\FixedClock
 

@@ -200,6 +200,7 @@ services:
             - '../src/Entity/'
             - '../src/Migrations/'
             - '../src/Kernel.php'
+            - '../src/Api/V2/Dto/*{View,List,Input,Query,Result,Reference}.php'
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones

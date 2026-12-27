@@ -17,13 +17,36 @@ security:
             entity:
                 class: App\Entity\User
                 property: keycloakId
+        # API v2: exact match on the "sub" claim, never on e-mail or username
+        api_v2_users:
+            id: App\Api\V2\Security\ApiUserProvider
 
     firewalls:
         dev:
             pattern: ^/(_(profiler|wdt)|css|images|js)/
             security: false
+        api_v2:
+            pattern: ^/api/v2(/|$)
+            stateless: true
+            provider: api_v2_users
+            entry_point: App\Api\V2\Security\ApiAuthenticationFailure
+            access_denied_handler: App\Api\V2\Security\ApiAccessDeniedHandler
+            access_token:
+                failure_handler: App\Api\V2\Security\ApiAuthenticationFailure
+                token_extractors: header
+                token_handler:
+                    oidc:
+                        claim: sub
+                        audience: '%api_v2.audience%'
+                        issuers: ['%api_v2.issuer%']
+                        algorithms: ['RS256', 'ES256']
+                        discovery:
+                            base_uri: '%api_v2.discovery_url%/'
+                            cache:
+                                id: cache.api_v2_oidc
         main:
             pattern: ^/
+            provider: users
             switch_user: true
             logout:
                 path:   app_logout
@@ -35,6 +58,7 @@ security:
     # Easy way to control access for large sections of your site
     # Note: Only the *first* access control that matches will be used
     access_control:
+        - { path: ^/api/v2(/|$), role: IS_AUTHENTICATED_FULLY }
         - { path: /backend/, role: ROLE_ADMIN }
         - { path: /login$, role: PUBLIC_ACCESS  }
         - { path: /signal, role: PUBLIC_ACCESS  }

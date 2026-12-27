@@ -229,6 +229,9 @@
     "mtdowling/jmespath.php": {
         "version": "2.6.1"
     },
+    "nelmio/api-doc-bundle": {
+        "version": "v5.14.0"
+    },
     "nelmio/cors-bundle": {
         "version": "2.3",
         "recipe": {

@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use App\Entity\UserBase as BaseUser;
+use App\Helper\UidGeneratorHelper;
 use App\Repository\UserRepository;
 use App\Service\FormatName;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -21,6 +22,8 @@ use Vich\UploaderBundle\Mapping\Annotation as Vich;
 #[ORM\Index(fields: ['username'], name: 'idx_fos_user_username')]
 #[ORM\Index(fields: ['uid'], name: 'idx_fos_user_uid')]
 #[ORM\Index(fields: ['keycloakId'], name: 'idx_fos_user_keycloak_id')]
+#[ORM\UniqueConstraint(name: 'uniq_fos_user_api_id', fields: ['apiId'])]
+#[ORM\HasLifecycleCallbacks]
 class User extends BaseUser
 {
     private FormatName $formatName;
@@ -295,8 +298,15 @@ class User extends BaseUser
     #[ORM\Column]
     private ?bool $hotstandbyEnabled = false;
 
+    /**
+     * Public id of the user in the API v2. The uid and the keycloakId stay internal.
+     */
+    #[ORM\Column(type: Types::STRING, length: 36)]
+    private string $apiId;
+
     public function __construct()
     {
+        $this->apiId                    = UidGeneratorHelper::generate();
         $this->rooms                    = new ArrayCollection();
         $this->servers                  = new ArrayCollection();
         $this->roomModerator            = new ArrayCollection();
@@ -324,6 +334,20 @@ class User extends BaseUser
         $this->isAdressbookFavoriteFrom = new ArrayCollection();
         $this->schedulingTimesCreated   = new ArrayCollection();
         $this->livekitRecordings        = new ArrayCollection();
+    }
+
+    /**
+     * Every stored user gets an id of its own, also if a copy of a known user is stored.
+     */
+    #[ORM\PrePersist]
+    public function renewApiId(): void
+    {
+        $this->apiId = UidGeneratorHelper::generate();
+    }
+
+    public function getApiId(): string
+    {
+        return $this->apiId;
     }
 
     public function getId(): ?int

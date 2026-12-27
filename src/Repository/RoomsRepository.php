@@ -9,7 +9,9 @@ use App\Entity\User;
 use App\Service\Provisioner\ProvisionerStatus;
 use App\Service\TimeZoneService;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Query\Expr\Join;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -748,5 +750,94 @@ class RoomsRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult()
         ;
+    }
+
+    /**
+     * Meetings and dates of a series that overlap the period, for the API v2.
+     *
+     * @return list<Rooms>
+     */
+    public function findScheduledForApi(
+        User               $user,
+        \DateTimeImmutable $from,
+        \DateTimeImmutable $to,
+        int                $limit,
+        ?int               $afterStart = null,
+        ?int               $afterId = null
+    ): array {
+        $utc = new \DateTimeZone('UTC');
+        $qb  = $this->createApiQueryBuilder($user, true)
+            ->andWhere('r.persistantRoom IS NULL OR r.persistantRoom = false')
+            ->andWhere('r.scheduleMeeting IS NULL OR r.scheduleMeeting = false')
+            ->andWhere('r.endDateUtc > :from')
+            ->andWhere('r.startUtc < :to')
+            ->setParameter('from', $from->setTimezone($utc), Types::DATETIME_IMMUTABLE)
+            ->setParameter('to', $to->setTimezone($utc), Types::DATETIME_IMMUTABLE)
+            ->orderBy('r.startUtc', 'ASC')
+            ->addOrderBy('r.id', 'ASC')
+            ->setMaxResults($limit);
+
+        if ($afterStart !== null && $afterId !== null) {
+            $qb->andWhere('r.startUtc > :afterStart OR (r.startUtc = :afterStart AND r.id > :afterId)')
+                ->setParameter('afterStart', new \DateTimeImmutable('@' . $afterStart)->setTimezone($utc), Types::DATETIME_IMMUTABLE)
+                ->setParameter('afterId', $afterId);
+        }
+
+        return $qb->getQuery()->getResult();
+    }
+
+    /**
+     * Permanent rooms or scheduling polls, for the API v2.
+     *
+     * @return list<Rooms>
+     */
+    public function findUndatedForApi(User $user, bool $persistent, int $limit, ?int $afterId = null): array
+    {
+        $qb = $this->createApiQueryBuilder($user, false)
+            ->orderBy('r.id', 'ASC')
+            ->setMaxResults($limit);
+
+        if ($persistent) {
+            $qb->andWhere('r.persistantRoom = true')
+                ->andWhere('r.scheduleMeeting IS NULL OR r.scheduleMeeting = false');
+        } else {
+            $qb->andWhere('r.scheduleMeeting = true');
+        }
+        if ($afterId !== null) {
+            $qb->andWhere('r.id > :afterId')->setParameter('afterId', $afterId);
+        }
+
+        return $qb->getQuery()->getResult();
+    }
+
+    /**
+     * The conferences findRoomsForDashboard() shows, without deleted ones and without those that have no public id.
+     */
+    private function createApiQueryBuilder(User $user, bool $withRoomsOfManagers): QueryBuilder
+    {
+        $isDeputy = $this->createQueryBuilder('r_dep')
+            ->select('1')
+            ->join('r_dep.moderator', 'm_dep')
+            ->join('m_dep.managerElement', 'me_dep')
+            ->where('r_dep = r')
+            ->andWhere('me_dep.deputy = :user')
+            ->getDQL();
+
+        $qb = $this->createQueryBuilder('r');
+        return $qb
+            ->addSelect('server', 'moderator')
+            ->innerJoin('r.server', 'server')
+            ->innerJoin('r.moderator', 'moderator')
+            ->andWhere('r.uidReal IS NOT NULL')
+            ->andWhere(
+                $qb->expr()->orX(
+                    ':user MEMBER OF r.user',
+                    $qb->expr()->andX(
+                        $qb->expr()->exists($isDeputy),
+                        $withRoomsOfManagers ? '1 = 1' : 'r.creator != r.moderator'
+                    )
+                )
+            )
+            ->setParameter('user', $user);
     }
 }

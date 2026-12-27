@@ -12,3 +12,11 @@ nelmio_cors:
             allow_headers: [ 'X-Custom-Auth' ]
             allow_methods: [ 'POST', 'PUT', 'GET', 'DELETE' ]
             max_age: 3600
+        # No origin is allowed unless API_V2_CORS_ALLOW_ORIGIN names one (regular expression)
+        '^/api/v2(/|$)':
+            origin_regex: true
+            allow_origin: ['%env(API_V2_CORS_ALLOW_ORIGIN)%']
+            allow_headers: ['Content-Type', 'Authorization', 'Idempotency-Key', 'If-Match']
+            allow_methods: ['GET', 'POST', 'PATCH', 'DELETE']
+            expose_headers: ['ETag', 'Location', 'Retry-After', 'X-Request-Id', 'WWW-Authenticate']
+            max_age: 3600

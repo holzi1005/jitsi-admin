@@ -1,0 +1,1478 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Meetling API",
+        "description": "User based API. Every call acts for the user the access token was issued to.",
+        "version": "2.0.0"
+    },
+    "paths": {
+        "/api/v2/conferences": {
+            "get": {
+                "tags": [
+                    "Conferences"
+                ],
+                "summary": "Conferences of the user",
+                "description": "Without a period: from now on, 90 days. A period may span 366 days at most and contains every conference that overlaps it.\n\nScope: `meetling:conferences:read`",
+                "operationId": "get_api_v2_conferences",
+                "parameters": [
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "description": "Only conferences that end after this point in time. Encode the plus sign as %2B.",
+                        "required": false,
+                        "schema": {
+                            "description": "Only conferences that end after this point in time. Encode the plus sign as %2B.",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date-time",
+                            "default": null
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "description": "Only conferences that start before this point in time",
+                        "required": false,
+                        "schema": {
+                            "description": "Only conferences that start before this point in time",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date-time",
+                            "default": null
+                        }
+                    },
+                    {
+                        "name": "collection",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "$ref": "#/components/schemas/ConferenceCollection",
+                            "default": "scheduled"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 50,
+                            "maximum": 100,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "default": null,
+                            "maxLength": 255
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "One page",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConferenceList"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Problem"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Conferences"
+                ],
+                "summary": "Create a conference",
+                "description": "Sends the same invitation to the organizer as the web interface.\n\nScope: `meetling:conferences:write`",
+                "operationId": "post_api_v2_conference_create",
+                "parameters": [
+                    {
+                        "name": "Idempotency-Key",
+                        "in": "header",
+                        "description": "Repeating a call with the same key within 24 hours returns the first conference instead of creating another one.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 255
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateConferenceInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Conference",
+                        "headers": {
+                            "Location": {
+                                "description": "Address of the conference",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "ETag": {
+                                "description": "State of the conference for If-Match",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "Idempotency-Replayed": {
+                                "description": "\"true\" if an earlier call has created the conference",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConferenceView"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Conflict"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Problem"
+                    }
+                }
+            }
+        },
+        "/api/v2/conferences/{id}": {
+            "get": {
+                "tags": [
+                    "Conferences"
+                ],
+                "summary": "One conference",
+                "description": "Scope: `meetling:conferences:read`",
+                "operationId": "get_api_v2_conference",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "[A-Za-z0-9_-]{1,36}"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Conference",
+                        "headers": {
+                            "ETag": {
+                                "description": "State of the conference for If-Match",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConferenceView"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Problem"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Conferences"
+                ],
+                "summary": "Delete a conference",
+                "description": "All participants receive a cancellation. This cannot be undone.\n\nScope: `meetling:conferences:write`",
+                "operationId": "delete_api_v2_conference_delete",
+                "parameters": [
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "description": "ETag the decision is based on",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "[A-Za-z0-9_-]{1,36}"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Deleted"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Conflict"
+                    },
+                    "412": {
+                        "$ref": "#/components/responses/PreconditionFailed"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Problem"
+                    }
+                }
+            },
+            "patch": {
+                "tags": [
+                    "Conferences"
+                ],
+                "summary": "Change or move a conference",
+                "description": "Participants are notified like after a change in the web interface. A call that changes nothing notifies nobody.\n\nScope: `meetling:conferences:write`",
+                "operationId": "patch_api_v2_conference_update",
+                "parameters": [
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "description": "ETag the change is based on",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "[A-Za-z0-9_-]{1,36}"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateConferenceInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Conference",
+                        "headers": {
+                            "ETag": {
+                                "description": "New state of the conference",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConferenceView"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Conflict"
+                    },
+                    "412": {
+                        "$ref": "#/components/responses/PreconditionFailed"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Problem"
+                    }
+                }
+            }
+        },
+        "/api/v2/conferences/{id}/participants": {
+            "get": {
+                "tags": [
+                    "Participants"
+                ],
+                "summary": "Participants of a conference",
+                "description": "Scope: `meetling:participants:read`",
+                "operationId": "get_api_v2_participants",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "[A-Za-z0-9_-]{1,36}"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Participants",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ParticipantList"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Problem"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Participants"
+                ],
+                "summary": "Invite up to 50 people",
+                "description": "New participants receive an invitation by e-mail, those who already take part do not.\n\nScope: `meetling:participants:write`",
+                "operationId": "post_api_v2_participants_add",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "[A-Za-z0-9_-]{1,36}"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AddParticipantsInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "One result per address",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InvitationResultList"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Conflict"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Problem"
+                    }
+                }
+            }
+        },
+        "/api/v2/conferences/{id}/participants/{participantId}": {
+            "delete": {
+                "tags": [
+                    "Participants"
+                ],
+                "summary": "Remove a participant",
+                "description": "The person receives a cancellation. Participants may remove themselves.\n\nScope: `meetling:participants:write`",
+                "operationId": "delete_api_v2_participant_remove",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "[A-Za-z0-9_-]{1,36}"
+                        }
+                    },
+                    {
+                        "name": "participantId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "[A-Za-z0-9_-]{1,36}"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Removed"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Conflict"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Problem"
+                    }
+                }
+            },
+            "patch": {
+                "tags": [
+                    "Participants"
+                ],
+                "summary": "Set the roles of a participant",
+                "description": "The values are targets: repeating the call changes nothing.\n\nScope: `meetling:participants:write`",
+                "operationId": "patch_api_v2_participant_update",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "[A-Za-z0-9_-]{1,36}"
+                        }
+                    },
+                    {
+                        "name": "participantId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "[A-Za-z0-9_-]{1,36}"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateParticipantInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Participant",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ParticipantView"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Conflict"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Problem"
+                    }
+                }
+            }
+        },
+        "/api/v2/me": {
+            "get": {
+                "tags": [
+                    "Profile"
+                ],
+                "summary": "The user the token belongs to",
+                "description": "Needs no scope, any valid token is enough.",
+                "operationId": "get_api_v2_me",
+                "responses": {
+                    "200": {
+                        "description": "Profile",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProfileView"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Problem"
+                    }
+                }
+            }
+        },
+        "/api/v2/me/delegations": {
+            "get": {
+                "tags": [
+                    "Profile"
+                ],
+                "summary": "People the user may act for as a deputy",
+                "description": "Scope: `meetling:conferences:read`",
+                "operationId": "get_api_v2_me_delegations",
+                "responses": {
+                    "200": {
+                        "description": "People",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PersonList"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Problem"
+                    }
+                }
+            }
+        },
+        "/api/v2/servers": {
+            "get": {
+                "tags": [
+                    "Servers"
+                ],
+                "summary": "Servers the user can create conferences on",
+                "description": "Scope: `meetling:servers:read`",
+                "operationId": "get_api_v2_servers",
+                "responses": {
+                    "200": {
+                        "description": "Servers",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ServerList"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Problem"
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "ProblemErrorView": {
+                "required": [
+                    "field",
+                    "message"
+                ],
+                "properties": {
+                    "field": {
+                        "type": "string"
+                    },
+                    "message": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "ProblemView": {
+                "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code",
+                    "detail"
+                ],
+                "properties": {
+                    "type": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "integer"
+                    },
+                    "code": {
+                        "description": "Stable, meant for programs",
+                        "type": "string",
+                        "example": "validation_failed"
+                    },
+                    "detail": {
+                        "description": "Meant for people, may change",
+                        "type": "string"
+                    },
+                    "errors": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "$ref": "#/components/schemas/ProblemErrorView"
+                        },
+                        "default": null
+                    }
+                },
+                "type": "object"
+            },
+            "ConferenceCollection": {
+                "type": "string",
+                "enum": [
+                    "scheduled",
+                    "persistent",
+                    "poll"
+                ]
+            },
+            "ConferenceListQuery": {
+                "properties": {
+                    "from": {
+                        "description": "Only conferences that end after this point in time. Encode the plus sign as %2B.",
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time",
+                        "default": null
+                    },
+                    "to": {
+                        "description": "Only conferences that start before this point in time",
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time",
+                        "default": null
+                    },
+                    "collection": {
+                        "$ref": "#/components/schemas/ConferenceCollection",
+                        "default": "scheduled"
+                    },
+                    "limit": {
+                        "type": "integer",
+                        "default": 50,
+                        "maximum": 100,
+                        "minimum": 1
+                    },
+                    "cursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "default": null,
+                        "maxLength": 255
+                    }
+                },
+                "type": "object"
+            },
+            "CreateConferenceInput": {
+                "required": [
+                    "name",
+                    "start",
+                    "durationMinutes",
+                    "serverId"
+                ],
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "start": {
+                        "description": "Start with offset",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2027-01-31T14:00:00+01:00"
+                    },
+                    "durationMinutes": {
+                        "type": "integer",
+                        "enum": [
+                            15,
+                            30,
+                            45,
+                            60,
+                            75,
+                            90,
+                            105,
+                            120,
+                            150,
+                            180,
+                            210,
+                            240,
+                            270,
+                            300,
+                            330,
+                            360,
+                            390,
+                            420,
+                            450,
+                            480
+                        ]
+                    },
+                    "serverId": {
+                        "description": "Id from GET /api/v2/servers",
+                        "type": "integer"
+                    },
+                    "timeZone": {
+                        "description": "IANA name. Without it the default of the web interface applies.",
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "example": "Europe/Berlin",
+                        "default": null
+                    },
+                    "agenda": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "default": null,
+                        "maxLength": 65535
+                    },
+                    "lobby": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ],
+                        "default": null
+                    },
+                    "onBehalfOf": {
+                        "description": "Id from GET /api/v2/me/delegations. This person becomes the organizer.",
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "default": null
+                    }
+                },
+                "type": "object"
+            },
+            "UpdateConferenceInput": {
+                "properties": {
+                    "name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "default": null,
+                        "maxLength": 255
+                    },
+                    "start": {
+                        "description": "Start with offset",
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time",
+                        "example": "2027-01-31T14:00:00+01:00",
+                        "default": null
+                    },
+                    "durationMinutes": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "default": null,
+                        "enum": [
+                            15,
+                            30,
+                            45,
+                            60,
+                            75,
+                            90,
+                            105,
+                            120,
+                            150,
+                            180,
+                            210,
+                            240,
+                            270,
+                            300,
+                            330,
+                            360,
+                            390,
+                            420,
+                            450,
+                            480
+                        ]
+                    },
+                    "serverId": {
+                        "description": "Moves the conference to another server",
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "default": null
+                    },
+                    "timeZone": {
+                        "description": "IANA name. The point in time of the start does not change.",
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "default": null
+                    },
+                    "agenda": {
+                        "description": "An empty text removes the agenda.",
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "default": null,
+                        "maxLength": 65535
+                    },
+                    "lobby": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ],
+                        "default": null
+                    }
+                },
+                "type": "object"
+            },
+            "AddParticipantsInput": {
+                "required": [
+                    "emails"
+                ],
+                "properties": {
+                    "emails": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "maxItems": 50,
+                        "minItems": 1
+                    }
+                },
+                "type": "object"
+            },
+            "UpdateParticipantInput": {
+                "properties": {
+                    "moderator": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ],
+                        "default": null
+                    },
+                    "lobbyModerator": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ],
+                        "default": null
+                    }
+                },
+                "type": "object"
+            },
+            "ConferenceType": {
+                "type": "string",
+                "enum": [
+                    "meeting",
+                    "series",
+                    "persistent",
+                    "poll"
+                ]
+            },
+            "ServerReference": {
+                "required": [
+                    "id",
+                    "name"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "PersonView": {
+                "required": [
+                    "id",
+                    "name"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "PermissionsView": {
+                "required": [
+                    "edit",
+                    "delete",
+                    "viewParticipants",
+                    "manageParticipants"
+                ],
+                "properties": {
+                    "edit": {
+                        "type": "boolean"
+                    },
+                    "delete": {
+                        "type": "boolean"
+                    },
+                    "viewParticipants": {
+                        "type": "boolean"
+                    },
+                    "manageParticipants": {
+                        "type": "boolean"
+                    }
+                },
+                "type": "object"
+            },
+            "ConferenceView": {
+                "required": [
+                    "id",
+                    "name",
+                    "type",
+                    "durationMinutes",
+                    "timeZone",
+                    "lobby",
+                    "server",
+                    "organizer",
+                    "permissions",
+                    "joinUrl"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "$ref": "#/components/schemas/ConferenceType"
+                    },
+                    "start": {
+                        "description": "Start with the offset of the conference time zone, null for permanent rooms and polls",
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "end": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "durationMinutes": {
+                        "type": "integer"
+                    },
+                    "timeZone": {
+                        "type": "string"
+                    },
+                    "agenda": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "lobby": {
+                        "type": "boolean"
+                    },
+                    "server": {
+                        "$ref": "#/components/schemas/ServerReference"
+                    },
+                    "organizer": {
+                        "$ref": "#/components/schemas/PersonView"
+                    },
+                    "permissions": {
+                        "$ref": "#/components/schemas/PermissionsView"
+                    },
+                    "joinUrl": {
+                        "description": "For signed-in users, contains no personal invitation",
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "ConferenceList": {
+                "required": [
+                    "items"
+                ],
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ConferenceView"
+                        }
+                    },
+                    "nextCursor": {
+                        "description": "Pass it as cursor to get the next page, null on the last page",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "type": "object"
+            },
+            "ParticipantView": {
+                "required": [
+                    "id",
+                    "organizer",
+                    "moderator",
+                    "lobbyModerator"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "description": "Null if only the e-mail address is known and you may not see it",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "email": {
+                        "description": "Only for the person itself and for those who manage the participants",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "organizer": {
+                        "type": "boolean"
+                    },
+                    "moderator": {
+                        "type": "boolean"
+                    },
+                    "lobbyModerator": {
+                        "type": "boolean"
+                    }
+                },
+                "type": "object"
+            },
+            "ParticipantList": {
+                "required": [
+                    "items"
+                ],
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ParticipantView"
+                        }
+                    }
+                },
+                "type": "object"
+            },
+            "AddParticipantStatus": {
+                "type": "string",
+                "enum": [
+                    "invited",
+                    "already_participant",
+                    "rejected",
+                    "failed"
+                ]
+            },
+            "InvitationResult": {
+                "required": [
+                    "email",
+                    "status"
+                ],
+                "properties": {
+                    "email": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/AddParticipantStatus"
+                    },
+                    "participantId": {
+                        "description": "Null if the person was not added",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "type": "object"
+            },
+            "InvitationResultList": {
+                "required": [
+                    "items"
+                ],
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/InvitationResult"
+                        }
+                    }
+                },
+                "type": "object"
+            },
+            "ProfileView": {
+                "required": [
+                    "id",
+                    "name"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "firstName": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "lastName": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "email": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "timeZone": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "type": "object"
+            },
+            "PersonList": {
+                "required": [
+                    "items"
+                ],
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PersonView"
+                        }
+                    }
+                },
+                "type": "object"
+            },
+            "ServerView": {
+                "required": [
+                    "id",
+                    "name",
+                    "features"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "features": {
+                        "description": "Functions that can be used in a conference, new ones may be added",
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "example": [
+                            "chat",
+                            "whiteboard",
+                            "etherpad"
+                        ]
+                    }
+                },
+                "type": "object"
+            },
+            "ServerList": {
+                "required": [
+                    "items"
+                ],
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ServerView"
+                        }
+                    }
+                },
+                "type": "object"
+            }
+        },
+        "responses": {
+            "Unauthorized": {
+                "description": "Token missing or not valid.",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/ProblemView"
+                        }
+                    }
+                }
+            },
+            "Forbidden": {
+                "description": "The scope is missing or the user may not do this.",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/ProblemView"
+                        }
+                    }
+                }
+            },
+            "NotFound": {
+                "description": "Does not exist or is not visible to the user.",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/ProblemView"
+                        }
+                    }
+                }
+            },
+            "Conflict": {
+                "description": "The state of the conference does not allow this.",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/ProblemView"
+                        }
+                    }
+                }
+            },
+            "PreconditionFailed": {
+                "description": "The conference was changed in the meantime.",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/ProblemView"
+                        }
+                    }
+                }
+            },
+            "ValidationFailed": {
+                "description": "The input is not valid, \"errors\" names the fields.",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/ProblemView"
+                        }
+                    }
+                }
+            },
+            "TooManyRequests": {
+                "description": "Limit reached, see the header Retry-After.",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/ProblemView"
+                        }
+                    }
+                }
+            },
+            "Problem": {
+                "description": "Every other error uses the same format.",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/ProblemView"
+                        }
+                    }
+                }
+            }
+        },
+        "securitySchemes": {
+            "oauth2": {
+                "type": "http",
+                "description": "Access token from Keycloak with the audience meetling-api, obtained with Authorization Code and PKCE.",
+                "bearerFormat": "JWT",
+                "scheme": "bearer"
+            }
+        }
+    },
+    "security": [
+        {
+            "oauth2": []
+        }
+    ],
+    "tags": [
+        {
+            "name": "Conferences"
+        },
+        {
+            "name": "Participants"
+        },
+        {
+            "name": "Profile"
+        },
+        {
+            "name": "Servers"
+        }
+    ]
+}
