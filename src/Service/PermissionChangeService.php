@@ -206,4 +206,46 @@ class PermissionChangeService
 
         return false;
     }
+
+    /**
+     * Some LDAP servers do not allow their users to become a moderator
+     */
+    public function mayBePromoted(User $user): bool
+    {
+        return !($user->getLdapUserProperties() && in_array(
+                $user->getLdapUserProperties()->getLdapNumber(),
+                $this->themeService->getApplicationProperties('LDAP_DISALLOW_PROMOTE')
+            ));
+    }
+
+    /**
+     * Sets the moderator permission to a value. In contrast to the toggle a second call changes nothing.
+     */
+    public function setModerator(User $oldUser, User $user, Rooms $rooms, bool $value): bool
+    {
+        if ((bool)$this->findPermission($user, $rooms)?->getModerator() === $value) {
+            return true;
+        }
+
+        return $this->toggleModerator($oldUser, $user, $rooms);
+    }
+
+    /**
+     * Sets the lobby moderator permission to a value. In contrast to the toggle a second call changes nothing.
+     */
+    public function setLobbyModerator(User $oldUser, User $user, Rooms $rooms, bool $value): bool
+    {
+        if ((bool)$this->findPermission($user, $rooms)?->getLobbyModerator() === $value) {
+            return true;
+        }
+
+        return $this->toggleLobbyModerator($oldUser, $user, $rooms) !== false;
+    }
+
+    private function findPermission(User $user, Rooms $rooms): ?RoomsUser
+    {
+        $rooms = $rooms->getRepeater() ? $rooms->getRepeater()->getPrototyp() : $rooms;
+
+        return $this->em->getRepository(RoomsUser::class)->findOneBy(['user' => $user, 'room' => $rooms]);
+    }
 }

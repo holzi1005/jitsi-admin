@@ -4,24 +4,24 @@ namespace App\Controller;
 
 use App\Entity\Rooms;
 use App\Entity\Server;
-use App\Entity\Tag;
 use App\Form\Type\RoomType;
 use App\Helper\JitsiAdminController;
 use App\Helper\UidGeneratorHelper;
 use App\Service\NewRoomService;
-use App\Service\RemoveRoomService;
-use App\Service\RepeaterService;
 use App\Service\RoomCheckService;
 use App\Service\RoomGeneratorService;
 use App\Service\SchedulingService;
 use App\Service\ServerUserManagment;
 use App\Service\UserService;
 use App\Service\Webhook\RoomStatusFrontendService;
+use App\UseCase\Conference\ConferenceException;
+use App\UseCase\Conference\CreateConference;
+use App\UseCase\Conference\DeleteConference;
+use App\UseCase\Conference\UpdateConference;
 use App\UtilsHelper;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Serializer\SerializerInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class RoomController extends JitsiAdminController
@@ -30,15 +30,12 @@ class RoomController extends JitsiAdminController
 
     #[\Symfony\Component\Routing\Attribute\Route(path: '/room/new', name: 'room_new')]
     public function newRoom(
-        RoomGeneratorService      $roomGeneratorService,
-        SchedulingService         $schedulingService,
         Request                   $request,
-        UserService               $userService,
         TranslatorInterface       $translator,
         ServerUserManagment       $serverUserManagment,
-        RoomCheckService          $roomCheckService,
-        SerializerInterface       $serializer,
         NewRoomService            $newRoomService,
+        CreateConference          $createConference,
+        UpdateConference          $updateConference,
         RoomStatusFrontendService $roomStatusFrontendService,
     ): Response {
         $room = $newRoomService->newRoomService(request: $request, myUser: $this->getUser());
@@ -91,50 +88,11 @@ class RoomController extends JitsiAdminController
             if ($form->isSubmitted() && $form->isValid()) {
                 $room = $form->getData();
 
-                if ($edit && $room->getServer() !== $roomold->getServer()) {
-                    $activeParticipants = $roomStatusFrontendService->numberOfOccupants($roomold);
-                    if (count($activeParticipants) > 0) {
-                        return new JsonResponse(
-                            ['error' => true, 'messages' => [$translator->trans('Die Konferenz kann während einer laufenden Sitzung nicht geändert werden')]]
-                        );
-                    }
-                }
-
-                $error = [];
-                $room  = $roomCheckService->checkRoom($room, $error);
-                if (sizeof($error) > 0) {
-                    return new JsonResponse(['error' => true, 'messages' => $error]);
-                }
-                if ($room->getPersistantRoom()) {
-                    $room->setStart(null);
-                    $room->setEnddate(null);
-                }
-                if (!in_array($room->getTag(), $room->getServer()->getTag()->toArray())) {
-                    $room->setTag(null);
-                }
-                if ($room->getServer()->getTag()->count() === 1) {
-                    $tag = $room->getServer()->getTag()->first();
-                    if ($tag instanceof Tag) {
-                        $room->setTag($tag);
-                    }
-                }
-                $em = $this->doctrine->getManager();
-                $em->persist($room);
-                $em->flush();
-                $schedulingService->createScheduling($room);
-
                 if ($edit) {
-                    if ($newRoomService->roomChanged($roomold, $room)) {
-                        foreach ($room->getUser() as $user) {
-                            $userService->editRoom($user, $room);
-                        }
-                    }
+                    $updateConference->save($this->getUser(), $roomold, $room);
                     $this->addFlash('success', $translator->trans('Konferenz erfolgreich bearbeitet'));
-                    $newRoomService->writeLogInDatabase(roomold: $roomold, room: $room, myUser: $this->getUser());
                 } else {
-                    $roomGeneratorService->addUserToRoom($room->getModerator(), $room, true);
-                    $moderator = $room->getModerator();
-                    $userService->addUser($moderator, $room);
+                    $createConference->save($room);
                     $this->addFlash('success', $translator->trans('Konferenz erfolgreich erstellt'));
                 }
 
@@ -152,6 +110,8 @@ class RoomController extends JitsiAdminController
             if ($form->isSubmitted() && !$form->isValid()) {
                 return new JsonResponse(['error' => true, 'messages' => [$translator->trans('Fehler, Bitte Laden Sie die Seite neu')]]);
             }
+        } catch (ConferenceException $e) {
+            return new JsonResponse(['error' => true, 'messages' => $e->messages]);
         } catch (\Exception $e) {
             $this->logger->error($e->getMessage());
             $this->addFlash('danger', 'Fehler, Bitte kontrollieren Sie ihre Daten.');
@@ -168,31 +128,19 @@ class RoomController extends JitsiAdminController
 
     #[\Symfony\Component\Routing\Attribute\Route(path: '/room/remove', name: 'room_remove')]
     public function roomRemove(
-        Request           $request,
-        RepeaterService   $repeaterService,
-        RemoveRoomService $removeRoomService
+        Request          $request,
+        DeleteConference $deleteConference
     ): Response {
         $room  = $this->doctrine->getRepository(Rooms::class)->findOneBy(['id' => $request->get('room')]);
         $color = 'danger';
         $snack = 'Keine Berechtigung';
 
         if (UtilsHelper::isAllowedToOrganizeRoom($this->getUser(), $room)) {
-
-            if ($room->getRepeater()) {
-                $repeater = $room->getRepeater();
-                $repeaterService->sendEMail(
-                    $repeater,
-                    'email/repeaterEdit.html.twig',
-                    $this->translator->trans('Die Serienvideokonferenz {name} wurde bearbeitet', ['{name}' => $repeater->getPrototyp()->getName()]),
-                    ['room' => $repeater->getPrototyp()]
-                );
-                $room->setRepeater(null);
-            }
-
-            if ($removeRoomService->deleteRoom($room)) {
+            try {
+                $deleteConference->execute($this->getUser(), $room);
                 $snack = $this->translator->trans('Konferenz gelöscht');
                 $color = 'success';
-            } else {
+            } catch (ConferenceException) {
                 $snack = $this->translator->trans('Fehler, Bitte Laden Sie die Seite neu');
             }
         }

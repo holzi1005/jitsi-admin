@@ -10,13 +10,13 @@ use App\Helper\JitsiAdminController;
 use App\Repository\AddressGroupRepository;
 use App\Repository\UserRepository;
 use App\Service\ParticipantSearchService;
-use App\Service\RepeaterService;
 use App\Service\RoomAddService;
 use App\Service\Theme\ThemeService;
 use App\Service\UserCreatorService;
 use App\Service\UserService;
+use App\UseCase\Conference\AddParticipants;
+use App\UseCase\Conference\AddParticipantStatus;
 use App\UtilsHelper;
-use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Persistence\ManagerRegistry;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
@@ -100,11 +100,10 @@ class ParticipantController extends JitsiAdminController
     }
 
     #[\Symfony\Component\Routing\Attribute\Route(path: '/room/participant/add_single/{room}', name: 'room_add_user_single', methods: "POST")]
-    public function roomAddUserSingle(Request $request, RoomAddService $roomAddService, Rooms $room, RepeaterService $repeaterService): JsonResponse
+    public function roomAddUserSingle(Request $request, AddParticipants $addParticipants, Rooms $room): JsonResponse
     {
         $invalidMember = [];
         $validMember   = [];
-        $validUser     = new ArrayCollection();
         if (!UtilsHelper::isAllowedToOrganizeRoom($this->getUser(), $room)) {
             $this->addFlash('danger', $this->translator->trans('Keine Berechtigung'));
             return new JsonResponse(['error' => true]);
@@ -119,33 +118,11 @@ class ParticipantController extends JitsiAdminController
             return new JsonResponse(['error' => true]);
         }
 
-        foreach ($newParticipant as $data) {
-            try {
-                $tmpUSer = $roomAddService->createSingleParticipantAndAddtoRoom($data, $this->getUser(), $room);
-                if ($tmpUSer) {
-                    $validUser->add($tmpUSer);
-                }
-                $validMember[] = $data;
-            } catch (\Exception) {
-                $invalidMember[] = $data;
-            }
-        }
-
-        if ($room->getRepeater()) {
-            $this->logger->debug('We add users to a series');
-            //here the users are added to the series. before the users are only added to the prototype room
-            $repeaterService->addUserRepeat($room->getRepeater());
-            try {
-                $repeaterService->sendEMail(
-                    $room->getRepeater(),
-                    'email/repeaterNew.html.twig',
-                    $this->translator->trans('Eine neue Serienvideokonferenz wurde erstellt'),
-                    ['room' => $room->getRepeater()->getPrototyp()],
-                    'REQUEST',
-                    $validUser->toArray()
-                );
-            } catch (\Exception $e) {
-                $this->logger->error($e->getMessage());
+        foreach ($addParticipants->execute($this->getUser(), $room, $newParticipant) as $result) {
+            if ($result->status === AddParticipantStatus::Failed) {
+                $invalidMember[] = $result->identifier;
+            } else {
+                $validMember[] = $result->identifier;
             }
         }
 
